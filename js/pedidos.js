@@ -637,6 +637,7 @@ async function aprovarPedido(id, btn) {
       document.getElementById("calendar-aprovacao"),
       {
         initialView: "dayGridMonth",
+        initialDate: p.dataSolicitada || p.data || new Date(),
         aspectRatio: isMobile ? 0.95 : 1.35,
         locale: "pt-br",
         height: "auto",
