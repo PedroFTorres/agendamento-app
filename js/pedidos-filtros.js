@@ -362,10 +362,12 @@
         .filter((item) => item.produtoNome && item.quantidade > 0);
       const prazo = document.getElementById("p-prazo").value;
       const obs = document.getElementById("p-obs").value;
+      const dataCarregamento = document.getElementById("p-data-carregamento")?.value || "";
       const previsaoHorarioChegada = document.getElementById("p-horario-chegada")?.value || "";
       const responsavel = document.getElementById("p-responsavel")?.value.trim() || REPRESENTANTE_ATUAL || "Administrativo";
 
       if (!prazo) return alert("Selecione o prazo de pagamento.");
+      if (!dataCarregamento) return alert("Informe a data do carregamento.");
       if (!previsaoHorarioChegada) return alert("Informe o horário do carregamento.");
       if (!cliente || !itens.length) return alert("Selecione pelo menos um produto com quantidade.");
 
@@ -433,6 +435,8 @@
           produtosResumo: itens.map((item) => `${item.produtoNome} (${formatQuantidade(item.quantidade)})`).join(", "),
           itens,
           prazoPagamento: prazo,
+          data: dataCarregamento,
+          dataSolicitada: dataCarregamento,
           previsaoHorarioChegada,
           observacao: obs,
           quantidade,
@@ -468,7 +472,7 @@
           );
         }
 
-        alert("Pedido enviado para aprovacao!");
+        alert("A data solicitada poderá sofrer alteração devido à disponibilidade de estoque do material ou ao congestionamento dos carregamentos.");
         document.getElementById("modal-pedido")?.classList.add("hidden");
       } catch (e) {
         console.error(e);
@@ -536,6 +540,7 @@
                 <option value="30/60 dias">30/60 dias</option>
               </select>
               <input id="p-responsavel" type="text" class="border p-2 w-full" placeholder="Representante/responsavel">
+              <label class="block text-sm"><span class="block mb-1 font-semibold">Data do carregamento *</span><input id="p-data-carregamento" type="date" class="border p-2 rounded w-full" required></label>
               <label class="block text-sm"><span class="block mb-1 font-semibold">Horário do carregamento *</span><input id="p-horario-chegada" type="time" class="border p-2 rounded w-full" required></label>
               <input id="p-obs" type="text" class="border p-2 w-full" placeholder="Observacoes (opcional)">
               <p id="msg-enviando-pedido" class="hidden text-center text-sm font-semibold text-blue-700">ENVIANDO SEU PEDIDO...</p>
