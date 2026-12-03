@@ -3004,6 +3004,7 @@ dashboardUnsubscribe = query.onSnapshot(snap => {
     title: `${nomeCliente} • ${d.produtoNome || ""} (${d.quantidade || 0})`,
     start: horario ? `${dataISO}T${horario}:00` : dataISO,
     allDay: !horario,
+    display: "block",
     backgroundColor: corComTransparencia(cor),
     borderColor: cor,
     textColor: "#000",
@@ -3102,8 +3103,14 @@ dateClick: function(info) {
             center: "title",
             right: representanteSomenteConsulta
               ? "dayGridMonth"
-              : "dayGridMonth,timeGridWeek,timeGridDay,listWeek"
+              : "dayGridMonth,listWeek,listDay"
           },
+          views: {
+            dayGridMonth: { buttonText: "Mês" },
+            listWeek: { buttonText: "Semana" },
+            listDay: { buttonText: "Dia" }
+          },
+          noEventsContent: "Nenhum agendamento neste período.",
           events: eventos,
           datesSet: function(info) {
             const centro = new Date((info.start.getTime() + info.end.getTime()) / 2);
