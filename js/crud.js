@@ -2980,9 +2980,20 @@ dashboardUnsubscribe = query.onSnapshot(snap => {
           return `rgba(${r}, ${g}, ${b}, ${alpha})`;
         };
 
+        const normalizarHorarioCalendario = valor => {
+          const encontrado = String(valor || "").trim().match(/^(\d{1,2}):(\d{2})/);
+          if (!encontrado) return "";
+          const hora = Number(encontrado[1]);
+          const minuto = Number(encontrado[2]);
+          if (hora < 0 || hora > 23 || minuto < 0 || minuto > 59) return "";
+          return `${String(hora).padStart(2, "0")}:${String(minuto).padStart(2, "0")}`;
+        };
+
         const eventos = docsVisiveis.map(doc => {
   const d = doc.data();
   const cor = produtoCor(d.produtoNome);
+  const dataISO = formatarDataISO(d.data);
+  const horario = normalizarHorarioCalendario(d.previsaoHorarioChegada);
 
   const nomeCliente = d.clienteNome
     ? d.clienteNome.split(" ")[0]
@@ -2991,7 +3002,8 @@ dashboardUnsubscribe = query.onSnapshot(snap => {
   return {
     id: doc.id,
     title: `${nomeCliente} • ${d.produtoNome || ""} (${d.quantidade || 0})`,
-    start: formatarDataISO(d.data),
+    start: horario ? `${dataISO}T${horario}:00` : dataISO,
+    allDay: !horario,
     backgroundColor: corComTransparencia(cor),
     borderColor: cor,
     textColor: "#000",
@@ -3000,11 +3012,16 @@ dashboardUnsubscribe = query.onSnapshot(snap => {
       produto: d.produtoNome || "",
       representante: d.representanteNome || "",
       pedidoId: d.pedidoId || "",
+      horario,
       observacao: d.observacao,
       carregado: d.carregado === true
     }
   };
 }).sort((a, b) => {
+  const horario = String(a.extendedProps.horario || "99:99").localeCompare(
+    String(b.extendedProps.horario || "99:99")
+  );
+  if (horario !== 0) return horario;
   const produto = String(a.extendedProps.produto || "").localeCompare(
     String(b.extendedProps.produto || ""), "pt-BR"
   );
@@ -3102,6 +3119,10 @@ dateClick: function(info) {
           },
           eventOrderStrict: true,
           eventOrder: function(a, b) {
+            const horario = String(a.extendedProps.horario || "99:99").localeCompare(
+              String(b.extendedProps.horario || "99:99")
+            );
+            if (horario !== 0) return horario;
             const produto = String(a.extendedProps.produto || "").localeCompare(
               String(b.extendedProps.produto || ""), "pt-BR"
             );
@@ -3128,7 +3149,8 @@ dateClick: function(info) {
 
             const texto = document.createElement("span");
             texto.className = "cf-calendar-event-label";
-            texto.textContent = arg.event.title;
+            const horario = arg.event.extendedProps.horario;
+            texto.textContent = `${horario ? `${horario} • ` : ""}${arg.event.title}`;
 
             checkbox.addEventListener("mousedown", event => event.stopPropagation());
             checkbox.addEventListener("click", event => event.stopPropagation());
