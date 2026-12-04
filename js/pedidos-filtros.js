@@ -98,6 +98,11 @@
     return Number.isFinite(preco) && preco > 0 ? preco : null;
   }
 
+  function horarioCarregamentoPermitido(valor) {
+    const horario = String(valor || "").trim();
+    return /^\d{2}:\d{2}$/.test(horario) && horario >= "07:00" && horario <= "14:30";
+  }
+
   function atualizarBotoesRemoverProduto() {
     const linhas = document.querySelectorAll("#p-itens .pedido-item");
     linhas.forEach((linha) => {
@@ -369,6 +374,9 @@
       if (!prazo) return alert("Selecione o prazo de pagamento.");
       if (!dataCarregamento) return alert("Informe a data do carregamento.");
       if (!previsaoHorarioChegada) return alert("Informe o horário do carregamento.");
+      if (!horarioCarregamentoPermitido(previsaoHorarioChegada)) {
+        return alert("O horário permitido para carregamento é das 07:00 às 14:30.");
+      }
       if (!cliente || !itens.length) return alert("Selecione pelo menos um produto com quantidade.");
 
       pedidoEmEnvio = true;
@@ -541,7 +549,7 @@
               </select>
               <input id="p-responsavel" type="text" class="border p-2 w-full" placeholder="Representante/responsavel">
               <label class="block text-sm"><span class="block mb-1 font-semibold">Data do carregamento *</span><input id="p-data-carregamento" type="date" class="border p-2 rounded w-full" required></label>
-              <label class="block text-sm"><span class="block mb-1 font-semibold">Horário do carregamento *</span><input id="p-horario-chegada" type="time" class="border p-2 rounded w-full" required></label>
+              <label class="block text-sm"><span class="block mb-1 font-semibold">Horário do carregamento * (07:00 às 14:30)</span><input id="p-horario-chegada" type="time" min="07:00" max="14:30" class="border p-2 rounded w-full" required></label>
               <input id="p-obs" type="text" class="border p-2 w-full" placeholder="Observacoes (opcional)">
               <p id="msg-enviando-pedido" class="hidden text-center text-sm font-semibold text-blue-700">ENVIANDO SEU PEDIDO...</p>
               <button id="btn-pedido" class="bg-blue-600 text-white p-2 rounded w-full">Enviar Pedido</button>
