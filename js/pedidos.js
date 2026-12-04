@@ -122,6 +122,11 @@ function formatarHorarioCarregamento(valor) {
   return `${encontrado[1].padStart(2, "0")}:${encontrado[2]}`;
 }
 
+function horarioCarregamentoDentroDoPeriodo(valor) {
+  const horario = String(valor || "").trim();
+  return /^\d{2}:\d{2}$/.test(horario) && horario >= "07:00" && horario <= "14:30";
+}
+
 function formatarDataWhatsapp(valor) {
   if (!valor) return "-";
   if (valor && typeof valor.toDate === "function") {
@@ -520,6 +525,12 @@ async function aprovarPedido(id, btn) {
     const horarioCarregamento = String(p.previsaoHorarioChegada || "").trim();
     if (!horarioCarregamento) {
       alert("Este pedido antigo não possui horário de carregamento. Edite o pedido, informe o horário e depois tente aprová-lo novamente.");
+      if (btn) btn.disabled = false;
+      return;
+    }
+
+    if (!horarioCarregamentoDentroDoPeriodo(horarioCarregamento)) {
+      alert("O horário deste pedido está fora do período permitido, das 07:00 às 14:30. Edite o pedido antes de aprová-lo.");
       if (btn) btn.disabled = false;
       return;
     }
@@ -954,7 +965,7 @@ async function editarPedidoAprovado(id) {
       <input id="edit-data" type="date" value="${escapeHtml(dataAtual)}" class="w-full border p-2 mb-3"/>
 
       <label class="block mb-1">Horário do carregamento agendado</label>
-      <input id="edit-horario-chegada" type="time" value="${escapeHtml(p.previsaoHorarioChegada || "")}" class="w-full border p-2 mb-3"/>
+      <input id="edit-horario-chegada" type="time" min="07:00" max="14:30" value="${escapeHtml(p.previsaoHorarioChegada || "")}" class="w-full border p-2 mb-3" required/>
 
       <label class="block mb-1">Prazo de pagamento</label>
       <select id="edit-prazo" class="w-full border p-2 mb-3">
@@ -1063,6 +1074,10 @@ async function editarPedidoAprovado(id) {
 
   if (!novosItens.length || !novaData || !novoHorarioChegada || !novoPrazo) {
       alert("Preencha produto, quantidade, data, horário do carregamento e prazo");
+      return;
+    }
+    if (!horarioCarregamentoDentroDoPeriodo(novoHorarioChegada)) {
+      alert("O horário permitido para carregamento é das 07:00 às 14:30.");
       return;
     }
 
