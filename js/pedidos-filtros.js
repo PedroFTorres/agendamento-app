@@ -103,6 +103,17 @@
     return /^\d{2}:\d{2}$/.test(horario) && horario >= "07:00" && horario <= "14:30";
   }
 
+  function gerarOpcoesHorarioCarregamento() {
+    const opcoes = ['<option value="">Selecione o horário</option>'];
+    for (let minutos = 7 * 60; minutos <= (14 * 60) + 30; minutos += 5) {
+      const hora = String(Math.floor(minutos / 60)).padStart(2, "0");
+      const minuto = String(minutos % 60).padStart(2, "0");
+      const horario = `${hora}:${minuto}`;
+      opcoes.push(`<option value="${horario}">${horario}</option>`);
+    }
+    return opcoes.join("");
+  }
+
   function atualizarBotoesRemoverProduto() {
     const linhas = document.querySelectorAll("#p-itens .pedido-item");
     linhas.forEach((linha) => {
@@ -549,7 +560,7 @@
               </select>
               <input id="p-responsavel" type="text" class="border p-2 w-full" placeholder="Representante/responsavel">
               <label class="block text-sm"><span class="block mb-1 font-semibold">Data do carregamento *</span><input id="p-data-carregamento" type="date" class="border p-2 rounded w-full" required></label>
-              <label class="block text-sm"><span class="block mb-1 font-semibold">Horário do carregamento * (07:00 às 14:30)</span><input id="p-horario-chegada" type="time" min="07:00" max="14:30" class="border p-2 rounded w-full" required></label>
+              <label class="block text-sm"><span class="block mb-1 font-semibold">Horário do carregamento * (07:00 às 14:30)</span><select id="p-horario-chegada" class="border p-2 rounded w-full" required>${gerarOpcoesHorarioCarregamento()}</select></label>
               <input id="p-obs" type="text" class="border p-2 w-full" placeholder="Observacoes (opcional)">
               <p id="msg-enviando-pedido" class="hidden text-center text-sm font-semibold text-blue-700">ENVIANDO SEU PEDIDO...</p>
               <button id="btn-pedido" class="bg-blue-600 text-white p-2 rounded w-full">Enviar Pedido</button>
