@@ -127,6 +127,24 @@ function horarioCarregamentoDentroDoPeriodo(valor) {
   return /^\d{2}:\d{2}$/.test(horario) && horario >= "07:00" && horario <= "14:30";
 }
 
+function gerarOpcoesHorarioEdicao(horarioAtual = "") {
+  const atual = String(horarioAtual || "").slice(0, 5);
+  const horarios = [];
+  for (let minutos = 7 * 60; minutos <= (14 * 60) + 30; minutos += 5) {
+    const hora = String(Math.floor(minutos / 60)).padStart(2, "0");
+    const minuto = String(minutos % 60).padStart(2, "0");
+    horarios.push(`${hora}:${minuto}`);
+  }
+  if (horarioCarregamentoDentroDoPeriodo(atual) && !horarios.includes(atual)) {
+    horarios.push(atual);
+    horarios.sort();
+  }
+  return [
+    '<option value="">Selecione o horário</option>',
+    ...horarios.map(horario => `<option value="${horario}" ${horario === atual ? "selected" : ""}>${horario}</option>`)
+  ].join("");
+}
+
 function formatarDataWhatsapp(valor) {
   if (!valor) return "-";
   if (valor && typeof valor.toDate === "function") {
@@ -965,7 +983,9 @@ async function editarPedidoAprovado(id) {
       <input id="edit-data" type="date" value="${escapeHtml(dataAtual)}" class="w-full border p-2 mb-3"/>
 
       <label class="block mb-1">Horário do carregamento agendado</label>
-      <input id="edit-horario-chegada" type="time" min="07:00" max="14:30" value="${escapeHtml(p.previsaoHorarioChegada || "")}" class="w-full border p-2 mb-3" required/>
+      <select id="edit-horario-chegada" class="w-full border p-2 mb-3" required>
+        ${gerarOpcoesHorarioEdicao(p.previsaoHorarioChegada)}
+      </select>
 
       <label class="block mb-1">Prazo de pagamento</label>
       <select id="edit-prazo" class="w-full border p-2 mb-3">
