@@ -139,6 +139,11 @@ function imprimirResumoDiario(dataSelecionada, totalGeral, porProduto, porRep, l
     }
     return original || "-";
   };
+  const formatarHorario = (valor) => {
+    const encontrado = String(valor || "").trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!encontrado) return "-";
+    return `${encontrado[1].padStart(2, "0")}:${encontrado[2]}`;
+  };
   const logoUrl = new URL("img/logo.png", window.location.href).href;
   const produtos = Object.entries(porProduto || {}).sort((a, b) => b[1] - a[1]);
   const representantes = Object.entries(porRep || {}).sort((a, b) => b[1] - a[1]);
@@ -160,6 +165,7 @@ function imprimirResumoDiario(dataSelecionada, totalGeral, porProduto, porRep, l
       <td>${escapar(formatarDocumentoCliente(item.clienteDocumento))}</td>
       <td>${escapar(item.prazoPagamento || "-")}</td>
       <td class="produto">${escapar(item.produtoNome || "-")}</td>
+      <td class="horario">${escapar(formatarHorario(item.previsaoHorarioChegada))}</td>
       <td class="quantidade">${formatQuantidade(item.quantidade || 0)}</td>
       <td class="numero">${formatMoedaUnitarioRelatorio(item.precoUnitario || 0)}</td>
       <td class="numero">${formatMoedaRelatorio(item.valorVenda || 0)}</td>
@@ -201,16 +207,18 @@ function imprimirResumoDiario(dataSelecionada, totalGeral, porProduto, porRep, l
           td { border-bottom: 1px solid #dfe6f1; padding: 6px 5px; vertical-align: top; overflow-wrap: anywhere; }
           tbody tr:nth-child(even) { background: #f8fafc; }
           th:nth-child(1), td:nth-child(1) { width: 3%; }
-          th:nth-child(2), td:nth-child(2) { width: 15%; }
-          th:nth-child(3), td:nth-child(3) { width: 13%; }
+          th:nth-child(2), td:nth-child(2) { width: 14%; }
+          th:nth-child(3), td:nth-child(3) { width: 12%; }
           th:nth-child(4), td:nth-child(4) { width: 7%; }
-          th:nth-child(5), td:nth-child(5) { width: 13%; }
-          th:nth-child(6), td:nth-child(6) { width: 7%; }
-          th:nth-child(7), td:nth-child(7) { width: 10%; }
-          th:nth-child(8), td:nth-child(8) { width: 11%; }
-          th:nth-child(9), td:nth-child(9) { width: 9%; }
-          th:nth-child(10), td:nth-child(10) { width: 12%; }
+          th:nth-child(5), td:nth-child(5) { width: 12%; }
+          th:nth-child(6), td:nth-child(6) { width: 6%; }
+          th:nth-child(7), td:nth-child(7) { width: 7%; }
+          th:nth-child(8), td:nth-child(8) { width: 9%; }
+          th:nth-child(9), td:nth-child(9) { width: 10%; }
+          th:nth-child(10), td:nth-child(10) { width: 8%; }
+          th:nth-child(11), td:nth-child(11) { width: 12%; }
           .produto { padding-right: 2px; }
+          .horario { text-align: center; font-weight: 700; white-space: nowrap; }
           .quantidade, th.quantidade { text-align: center; font-weight: bold; padding-left: 2px; padding-right: 2px; }
           .numero, th.numero { text-align: right; font-weight: bold; }
           .observacao { color: #dc2626; font-weight: 700; }
@@ -260,6 +268,7 @@ function imprimirResumoDiario(dataSelecionada, totalGeral, porProduto, porRep, l
               <th>CNPJ/CPF</th>
               <th>Prazo</th>
               <th>Produto</th>
+              <th class="horario">Hor&aacute;rio</th>
               <th class="quantidade">Qtd.</th>
               <th class="numero">Valor unit.</th>
               <th class="numero">Valor total</th>
@@ -267,7 +276,7 @@ function imprimirResumoDiario(dataSelecionada, totalGeral, porProduto, porRep, l
               <th>Observa&ccedil;&atilde;o</th>
             </tr>
           </thead>
-          <tbody>${linhasTabela || `<tr><td colspan="10">Nenhum agendamento.</td></tr>`}</tbody>
+          <tbody>${linhasTabela || `<tr><td colspan="11">Nenhum agendamento.</td></tr>`}</tbody>
         </table>
 
         <footer class="rodape">
