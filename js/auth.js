@@ -22,15 +22,22 @@ if (document.getElementById("logout-button")) {
 
 // Verifica sessão
 auth.onAuthStateChanged(user => {
-const path = location.pathname.toLowerCase();
+  const path = location.pathname.toLowerCase();
   const isLoginPage = path.endsWith("/login") || path.endsWith("/login.html");
 
   if (!user && !isLoginPage) {
-    location.href = "login.html";
-     return;
+    // O conteúdo continua invisível durante o redirecionamento.
+    location.replace("login.html");
+    return;
   }
 
   if (user && isLoginPage) {
-    location.href = "index.html";
+    location.replace("index.html");
+    return;
+  }
+
+  if (user && !isLoginPage) {
+    document.documentElement.classList.remove("auth-pending");
+    document.documentElement.classList.add("auth-ready");
   }
 });
