@@ -4,6 +4,14 @@
   const MOV = "producao";
   const esc = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+  const numeroChave = v => {
+    const texto=String(v??"").trim();
+    return /^\d+$/.test(texto)?texto.replace(/^0+(?=\d)/,""):norm(texto);
+  };
+  const numeroCanonico = v => {
+    const texto=String(v??"").trim();
+    return /^\d+$/.test(texto)?texto.replace(/^0+(?=\d)/,""):texto;
+  };
   const hoje = () => new Date().toISOString().slice(0,10);
   const dataBR = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v||"")) ? String(v).split("-").reverse().join("/") : "-";
   const dias = v => v ? Math.max(0,Math.floor((new Date(hoje()+"T00:00:00")-new Date(v+"T00:00:00"))/86400000)) : 0;
@@ -42,7 +50,7 @@
     const ultimoPorNumero = new Map();
     movimentosLocalizacao.forEach(item => {
       if (item.containerId) ultimoPorId.set(String(item.containerId), item);
-      if (item.numero) ultimoPorNumero.set(norm(item.numero), item);
+      if (item.numero) ultimoPorNumero.set(numeroChave(item.numero), item);
     });
 
     const aplicar = (container, movimento) => {
@@ -71,9 +79,9 @@
 
     const resultado = (registros || []).map(container => aplicar(
       container,
-      ultimoPorId.get(String(container.id || "")) || ultimoPorNumero.get(norm(container.numero))
+      ultimoPorId.get(String(container.id || "")) || ultimoPorNumero.get(numeroChave(container.numero))
     ));
-    const numerosExistentes = new Set(resultado.map(item => norm(item.numero)).filter(Boolean));
+    const numerosExistentes = new Set(resultado.map(item => numeroChave(item.numero)).filter(Boolean));
 
     ultimoPorNumero.forEach((movimento, numeroNormalizado) => {
       if (numerosExistentes.has(numeroNormalizado)) return;
@@ -336,7 +344,7 @@
     pageContent.innerHTML=`
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div><h2 class="text-xl font-bold text-blue-900">Controle de Contêineres</h2><p class="text-sm text-gray-500">Localização, tempo com o cliente e condição atual de cada contêiner.</p></div>
-        <div class="flex flex-wrap gap-2"><button id="ct-cadastrar" class="bg-blue-700 text-white px-4 py-2 rounded">+ Registrar saída</button><button id="ct-devolver" class="bg-green-700 text-white px-4 py-2 rounded">Registrar devolução</button></div>
+        <div class="flex flex-wrap gap-2"><button id="ct-cadastrar" class="bg-blue-700 text-white px-4 py-2 rounded">+ Registrar saída</button><button id="ct-devolver" class="bg-green-700 text-white px-4 py-2 rounded">Registrar devolução</button><button id="ct-corrigir-duplicados" class="border border-orange-600 text-orange-700 bg-white px-4 py-2 rounded">Corrigir duplicados do pátio</button></div>
       </div>
       <div id="ct-cards" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"></div>
       <section class="bg-white p-4 rounded-xl shadow mb-4">
@@ -485,17 +493,18 @@
         const cliente=selCliente.value,pedido=pedidosCliente.find(x=>x.id===selPedido.value),dataSaida=data.value,observacao=m.querySelector("#cad-obs").value.trim();
         const numeros=[...m.querySelectorAll(".cad-numero")].map(i=>i.value.trim()).filter(Boolean);
         if(!cliente||!pedido||!dataSaida||!numeros.length){alert("Cliente, pedido, data do carregamento e ao menos um contêiner são obrigatórios.");return;}
-        if(new Set(numeros.map(norm)).size!==numeros.length){alert("Há números repetidos neste cadastro.");return;}
-        const existentes=containers.filter(i=>numeros.map(norm).includes(norm(i.numero))&&i.status==="com_cliente");
+        if(new Set(numeros.map(numeroChave)).size!==numeros.length){alert("Há números equivalentes repetidos neste cadastro, como 2 e 02.");return;}
+        const chavesInformadas=numeros.map(numeroChave);
+        const existentes=containers.filter(i=>chavesInformadas.includes(numeroChave(i.numero))&&localizacao(i)==="com_cliente");
         if(existentes.length){alert("Estes contêineres já estão com cliente: "+existentes.map(i=>i.numero).join(", "));return;}
         const btn=m.querySelector(".salvar");btn.disabled=true;btn.textContent="Salvando...";
         try {
           const usuario = await waitForAuth();
           const batch=db.batch(),codigo=pedido.codigo||pedido.id;
           numeros.forEach(numero=>{
-            const antigo=containers.find(i=>norm(i.numero)===norm(numero));
+            const antigo=containers.find(i=>numeroChave(i.numero)===numeroChave(numero));
             const ref=antigo?db.collection(CT).doc(antigo.id):db.collection(CT).doc();
-            const dados={registroTipo:"container",userId:usuario.uid,numero,status:"com_cliente",condicao:antigo?condicao(antigo):"normal",clienteAtual:cliente,pedidoCodigo:codigo,pedidoId:pedido.id,dataSaida,observacaoSaida:observacao,atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()};
+            const dados={registroTipo:"container",userId:usuario.uid,numero:numeroCanonico(numero),status:"com_cliente",condicao:antigo?condicao(antigo):"normal",clienteAtual:cliente,pedidoCodigo:codigo,pedidoId:pedido.id,dataSaida,observacaoSaida:observacao,atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()};
             if(antigo)batch.update(ref,{...dados,ultimaDevolucao:firebase.firestore.FieldValue.delete(),diasUltimaPermanencia:firebase.firestore.FieldValue.delete(),observacaoDevolucao:firebase.firestore.FieldValue.delete()});else batch.set(ref,{...dados,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
             batch.set(db.collection(MOV).doc(),{registroTipo:"container_movimento",userId:usuario.uid,containerId:ref.id,numero,tipo:"saida",data:dataSaida,cliente,pedidoCodigo:codigo,observacao,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
           });
@@ -592,8 +601,70 @@
       };
     }
 
+
+    async function corrigirDuplicadosPatio() {
+      const registros=await buscar(CT,"container");
+      const atuaisPorId=new Map(containers.map(item=>[String(item.id),item]));
+      const grupos=new Map();
+      registros.forEach(item=>{
+        const chave=numeroChave(item.numero);
+        if(!chave)return;
+        if(!grupos.has(chave))grupos.set(chave,[]);
+        grupos.get(chave).push(item);
+      });
+
+      const excluir=[];
+      const atualizar=[];
+      let gruposAfetados=0;
+      grupos.forEach((itens,chave)=>{
+        if(itens.length<2)return;
+        const enriquecidos=itens.map(item=>atuaisPorId.get(String(item.id))||item);
+        const comCliente=enriquecidos.filter(item=>localizacao(item)==="com_cliente");
+        const noPatio=enriquecidos.filter(item=>localizacao(item)==="patio");
+        if(!noPatio.length)return;
+        gruposAfetados+=1;
+        if(comCliente.length){
+          excluir.push(...noPatio);
+          return;
+        }
+        const preferido=noPatio.find(item=>String(item.numero).trim()===chave)||noPatio[0];
+        excluir.push(...noPatio.filter(item=>String(item.id)!==String(preferido.id)));
+        if(String(preferido.numero).trim()!==numeroCanonico(preferido.numero)){
+          atualizar.push({...preferido,numeroNovo:numeroCanonico(preferido.numero)});
+        }
+      });
+
+      if(!excluir.length&&!atualizar.length){alert("Nenhum número duplicado foi encontrado entre os contêineres do pátio.");return;}
+      const confirmar=confirm(
+        "Foram encontrados "+gruposAfetados+" grupo(s) de números repetidos.\n\n"+
+        excluir.length+" cadastro(s) duplicado(s) do pátio serão excluídos.\n"+
+        atualizar.length+" número(s) serão padronizados sem zero à esquerda.\n\n"+
+        "Nenhum contêiner com cliente será alterado. Deseja continuar?"
+      );
+      if(!confirmar)return;
+
+      const operacoes=[
+        ...excluir.map(item=>({tipo:"excluir",item})),
+        ...atualizar.map(item=>({tipo:"atualizar",item}))
+      ];
+      for(let inicio=0;inicio<operacoes.length;inicio+=400){
+        const batch=db.batch();
+        operacoes.slice(inicio,inicio+400).forEach(op=>{
+          const ref=db.collection(CT).doc(op.item.id);
+          if(op.tipo==="excluir")batch.delete(ref);
+          else batch.update(ref,{numero:op.item.numeroNovo,atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()});
+        });
+        await batch.commit();
+      }
+      movimentos=await buscar(MOV,"container_movimento");
+      containers=reconciliarContainers(await buscar(CT,"container"),movimentos);
+      atualizar();
+      alert("Correção concluída. Foram removidos "+excluir.length+" cadastro(s) duplicado(s) do pátio. Nenhum contêiner com cliente foi alterado.");
+    }
+
     document.getElementById("ct-cadastrar").onclick=abrirCadastro;
     document.getElementById("ct-devolver").onclick=abrirDevolucao;
+    document.getElementById("ct-corrigir-duplicados").onclick=()=>corrigirDuplicadosPatio().catch(erro=>{console.error(erro);alert("Não foi possível corrigir os duplicados do pátio.");});
     document.getElementById("ct-busca").oninput=atualizar;
     document.getElementById("ct-cliente").onchange=atualizar;
     document.getElementById("ct-localizacao").onchange=atualizar;
