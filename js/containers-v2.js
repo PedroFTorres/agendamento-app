@@ -245,6 +245,91 @@
     doc.save("containers-"+clienteArquivo+"-"+localArquivo+".pdf");
   }
 
+  async function exportarPdfSeparadoPorCliente(lista, filtros = {}) {
+    if(!window.jspdf?.jsPDF){alert("Gerador de PDF indisponível.");return;}
+    if(!lista.length){alert("Nenhum contêiner encontrado com os filtros selecionados.");return;}
+
+    const doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+    const azul=[31,59,100],cinza=[107,114,128],borda=[226,232,240],laranja=[242,140,40];
+    const emissao=new Date().toLocaleString("pt-BR");
+    const grupos=new Map();
+
+    lista.forEach(item=>{
+      const cliente=String(item.clienteAtual||"").trim()||"Sem cliente informado";
+      if(!grupos.has(cliente))grupos.set(cliente,[]);
+      grupos.get(cliente).push(item);
+    });
+
+    const clientesOrdenados=[...grupos.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt-BR"));
+    let logo=null;
+    try{if(typeof carregarLogoDataUrl==="function")logo=await carregarLogoDataUrl();}catch(_){}
+
+    clientesOrdenados.forEach(([cliente,itens],indice)=>{
+      if(indice>0)doc.addPage("a4","landscape");
+
+      const comCliente=itens.filter(i=>localizacao(i)==="com_cliente").length;
+      const noPatio=itens.filter(i=>localizacao(i)==="patio").length;
+      const danificados=itens.filter(i=>condicao(i)==="danificado").length;
+
+      if(logo)doc.addImage(logo,"PNG",14,9,20,20);
+      doc.setTextColor(...azul);doc.setFont("helvetica","bold");doc.setFontSize(17);
+      doc.text("Contêineres Retornáveis por Cliente",logo?39:14,16);
+      doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...cinza);
+      doc.text("Relação individual para conferência e acompanhamento",logo?39:14,22);
+      doc.text("Emitido em "+emissao,283,16,{align:"right"});
+      doc.setDrawColor(...azul);doc.setLineWidth(0.5);doc.line(14,32,283,32);
+
+      doc.setFillColor(239,246,255);doc.setDrawColor(...borda);
+      doc.roundedRect(14,36,269,20,2,2,"FD");
+      doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...cinza);
+      doc.text("CLIENTE",19,42);
+      doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...azul);
+      doc.text(doc.splitTextToSize(cliente,190).slice(0,1),19,50);
+      doc.setFontSize(8);doc.setTextColor(55,65,81);
+      doc.text("Total: "+itens.length+"   •   Com cliente: "+comCliente+"   •   No pátio: "+noPatio+"   •   Danificados: "+danificados,278,48,{align:"right"});
+
+      const periodo=filtros.inicio||filtros.fim
+        ? dataBR(filtros.inicio)+" a "+dataBR(filtros.fim)
+        : "Todos os períodos";
+      doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...cinza);
+      doc.text("Localização: "+(filtros.localizacao||"Todos os locais")+"   |   Período: "+periodo,14,63);
+
+      doc.autoTable({
+        startY:67,
+        margin:{left:14,right:14,bottom:17},
+        head:[["Número","Pedido","Saída","Dias","Localização","Condição","Observação"]],
+        body:[...itens]
+          .sort((a,b)=>String(a.numero).localeCompare(String(b.numero),"pt-BR",{numeric:true}))
+          .map(i=>[
+            i.numero||"-",i.pedidoCodigo||"-",dataBR(dataSaidaAtual(i)),
+            localizacao(i)==="com_cliente"?dias(dataSaidaAtual(i)):"-",
+            localizacaoNome(i),condicaoNome(i),
+            i.observacaoCondicao||i.observacaoSaida||i.observacaoDevolucao||"-"
+          ]),
+        theme:"grid",
+        styles:{font:"helvetica",fontSize:8,cellPadding:2.5,textColor:[55,65,81],lineColor:borda,lineWidth:0.15,valign:"middle",overflow:"linebreak"},
+        headStyles:{fillColor:azul,textColor:[255,255,255],fontStyle:"bold",fontSize:8,cellPadding:3},
+        alternateRowStyles:{fillColor:[248,250,252]},
+        columnStyles:{
+          0:{cellWidth:22,fontStyle:"bold",textColor:azul},1:{cellWidth:60},
+          2:{cellWidth:25,halign:"center"},3:{cellWidth:15,halign:"center"},
+          4:{cellWidth:27,fontStyle:"bold"},5:{cellWidth:25,halign:"center"},6:{cellWidth:"auto"}
+        }
+      });
+    });
+
+    const paginas=doc.internal.getNumberOfPages();
+    for(let pagina=1;pagina<=paginas;pagina+=1){
+      doc.setPage(pagina);doc.setDrawColor(...borda);doc.setLineWidth(0.2);doc.line(14,196,283,196);
+      doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...cinza);
+      doc.text("AgendaCF - Contêineres separados por cliente",14,201);
+      doc.text("Página "+pagina+" de "+paginas,283,201,{align:"right"});
+      doc.setFillColor(...laranja);doc.rect(14,204,269,1,"F");
+    }
+
+    doc.save("containers-separados-por-cliente.pdf");
+  }
+
   async function renderContainers() {
     if(PERFIL!=="admin"){pageContent.innerHTML='<div class="bg-red-50 text-red-700 p-4 rounded">Acesso exclusivo do administrador.</div>';return;}
     pageContent.innerHTML=`
@@ -269,7 +354,7 @@
             <label class="text-xs text-gray-500">Data final<input id="ct-fim" type="date" class="border p-2 rounded w-full mt-1"></label>
           </div>
         </details>
-        <div class="flex gap-2 mt-3"><button id="ct-csv" class="border border-green-700 text-green-700 px-3 py-2 rounded">Exportar CSV</button><button id="ct-pdf" class="border border-red-700 text-red-700 px-3 py-2 rounded">Exportar PDF</button></div>
+        <div class="flex flex-wrap gap-2 mt-3"><button id="ct-csv" class="border border-green-700 text-green-700 px-3 py-2 rounded">Exportar CSV</button><button id="ct-pdf" class="border border-red-700 text-red-700 px-3 py-2 rounded">Exportar PDF</button><button id="ct-pdf-clientes" class="bg-blue-800 text-white px-3 py-2 rounded">PDF separado por cliente</button></div>
       </section>
       <section class="bg-white rounded-xl shadow overflow-hidden">
         <div class="px-4 py-3 border-b"><h3 class="font-bold text-blue-900">Relação de todos os contêineres</h3><p class="text-xs text-gray-500">A condição pode ser alterada a qualquer momento, independentemente da localização.</p></div>
@@ -484,6 +569,14 @@
       const periodo=periodoSelecionado(),cliente=document.getElementById("ct-cliente"),local=document.getElementById("ct-localizacao");
       exportarPdf(visiveis,{
         cliente:cliente.options[cliente.selectedIndex]?.text||"Todos os clientes",
+        localizacao:local.options[local.selectedIndex]?.text||"Todos os locais",
+        inicio:periodo.ativo?periodo.inicio:"",
+        fim:periodo.ativo?periodo.fim:""
+      });
+    };
+    document.getElementById("ct-pdf-clientes").onclick=()=>{
+      const periodo=periodoSelecionado(),local=document.getElementById("ct-localizacao");
+      exportarPdfSeparadoPorCliente(visiveis,{
         localizacao:local.options[local.selectedIndex]?.text||"Todos os locais",
         inicio:periodo.ativo?periodo.inicio:"",
         fim:periodo.ativo?periodo.fim:""
