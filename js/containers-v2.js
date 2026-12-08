@@ -271,32 +271,32 @@
       const noPatio=itens.filter(i=>localizacao(i)==="patio").length;
       const danificados=itens.filter(i=>condicao(i)==="danificado").length;
 
-      if(logo)doc.addImage(logo,"PNG",14,9,20,20);
-      doc.setTextColor(...azul);doc.setFont("helvetica","bold");doc.setFontSize(17);
-      doc.text("Contêineres Retornáveis por Cliente",logo?39:14,16);
-      doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...cinza);
-      doc.text("Relação individual para conferência e acompanhamento",logo?39:14,22);
-      doc.text("Emitido em "+emissao,283,16,{align:"right"});
-      doc.setDrawColor(...azul);doc.setLineWidth(0.5);doc.line(14,32,283,32);
-
-      doc.setFillColor(239,246,255);doc.setDrawColor(...borda);
-      doc.roundedRect(14,36,269,20,2,2,"FD");
-      doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...cinza);
-      doc.text("CLIENTE",19,42);
-      doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...azul);
-      doc.text(doc.splitTextToSize(cliente,190).slice(0,1),19,50);
-      doc.setFontSize(8);doc.setTextColor(55,65,81);
-      doc.text("Total: "+itens.length+"   •   Com cliente: "+comCliente+"   •   No pátio: "+noPatio+"   •   Danificados: "+danificados,278,48,{align:"right"});
-
       const periodo=filtros.inicio||filtros.fim
         ? dataBR(filtros.inicio)+" a "+dataBR(filtros.fim)
         : "Todos os períodos";
-      doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...cinza);
-      doc.text("Localização: "+(filtros.localizacao||"Todos os locais")+"   |   Período: "+periodo,14,63);
+      const desenharCabecalhoCliente=()=>{
+        if(logo)doc.addImage(logo,"PNG",14,9,20,20);
+        doc.setTextColor(...azul);doc.setFont("helvetica","bold");doc.setFontSize(17);
+        doc.text("Contêineres Retornáveis por Cliente",logo?39:14,16);
+        doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...cinza);
+        doc.text("Relação individual para conferência e acompanhamento",logo?39:14,22);
+        doc.text("Emitido em "+emissao,283,16,{align:"right"});
+        doc.setDrawColor(...azul);doc.setLineWidth(0.5);doc.line(14,32,283,32);
+        doc.setFillColor(239,246,255);doc.setDrawColor(...borda);
+        doc.roundedRect(14,36,269,20,2,2,"FD");
+        doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...cinza);
+        doc.text("CLIENTE",19,42);
+        doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...azul);
+        doc.text(doc.splitTextToSize(cliente,190).slice(0,1),19,50);
+        doc.setFontSize(8);doc.setTextColor(55,65,81);
+        doc.text("Total: "+itens.length+"   •   Com cliente: "+comCliente+"   •   No pátio: "+noPatio+"   •   Danificados: "+danificados,278,48,{align:"right"});
+        doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...cinza);
+        doc.text("Localização: "+(filtros.localizacao||"Todos os locais")+"   |   Período: "+periodo,14,63);
+      };
 
       doc.autoTable({
         startY:67,
-        margin:{left:14,right:14,bottom:17},
+        margin:{top:67,left:14,right:14,bottom:17},
         head:[["Número","Pedido","Saída","Dias","Localização","Condição","Observação"]],
         body:[...itens]
           .sort((a,b)=>String(a.numero).localeCompare(String(b.numero),"pt-BR",{numeric:true}))
@@ -314,7 +314,8 @@
           0:{cellWidth:22,fontStyle:"bold",textColor:azul},1:{cellWidth:60},
           2:{cellWidth:25,halign:"center"},3:{cellWidth:15,halign:"center"},
           4:{cellWidth:27,fontStyle:"bold"},5:{cellWidth:25,halign:"center"},6:{cellWidth:"auto"}
-        }
+        },
+        didDrawPage:desenharCabecalhoCliente
       });
     });
 
