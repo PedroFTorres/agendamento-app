@@ -355,7 +355,7 @@
             <label class="text-xs text-gray-500">Data final<input id="ct-fim" type="date" class="border p-2 rounded w-full mt-1"></label>
           </div>
         </details>
-        <div class="flex flex-wrap gap-2 mt-3"><button id="ct-csv" class="border border-green-700 text-green-700 px-3 py-2 rounded">Exportar CSV</button><button id="ct-pdf" class="border border-red-700 text-red-700 px-3 py-2 rounded">Exportar PDF</button><button id="ct-pdf-clientes" class="bg-blue-800 text-white px-3 py-2 rounded">PDF separado por cliente</button></div>
+        <div class="flex flex-wrap gap-2 mt-3"><button id="ct-csv" class="border border-green-700 text-green-700 px-3 py-2 rounded">Exportar CSV</button><button id="ct-pdf" class="border border-red-700 text-red-700 px-3 py-2 rounded">Exportar PDF</button><button id="ct-pdf-clientes" class="bg-blue-800 text-white px-3 py-2 rounded">Selecionar clientes para PDF</button></div>
       </section>
       <section class="bg-white rounded-xl shadow overflow-hidden">
         <div class="px-4 py-3 border-b"><h3 class="font-bold text-blue-900">Relação de todos os contêineres</h3><p class="text-xs text-gray-500">A condição pode ser alterada a qualquer momento, independentemente da localização.</p></div>
@@ -546,6 +546,52 @@
       };
     }
 
+
+    function abrirSelecaoClientesPdf() {
+      if(!visiveis.length){alert("Nenhum contêiner encontrado com os filtros selecionados.");return;}
+      const nomes=[...new Set(visiveis.map(item=>String(item.clienteAtual||"").trim()||"Sem cliente informado"))]
+        .sort((a,b)=>a.localeCompare(b,"pt-BR"));
+      const m=modal("Selecionar clientes para o PDF",`
+        <div class="space-y-3">
+          <p class="text-sm text-gray-600">Marque os clientes que deseja incluir. Cada cliente será impresso separadamente, começando em uma nova página.</p>
+          <label class="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded p-3 font-semibold text-blue-900">
+            <input id="ct-pdf-marcar-todos" type="checkbox"> Selecionar todos os clientes
+          </label>
+          <input id="ct-pdf-busca-cliente" class="border p-2 rounded w-full" placeholder="Pesquisar cliente">
+          <div id="ct-pdf-lista-clientes" class="max-h-80 overflow-y-auto border rounded divide-y">
+            ${nomes.map(nome=>`<label class="ct-pdf-cliente flex items-center gap-3 p-3 hover:bg-gray-50" data-busca="${esc(norm(nome))}"><input type="checkbox" class="ct-pdf-cliente-check" value="${esc(nome)}"><span>${esc(nome)}</span></label>`).join("")}
+          </div>
+          <p class="text-xs text-gray-500"><span id="ct-pdf-total-selecionados">0</span> cliente(s) selecionado(s).</p>
+        </div>`,"Gerar PDF dos selecionados");
+      const checks=[...m.querySelectorAll(".ct-pdf-cliente-check")];
+      const todos=m.querySelector("#ct-pdf-marcar-todos");
+      const total=m.querySelector("#ct-pdf-total-selecionados");
+      const atualizarTotal=()=>{
+        const marcados=checks.filter(item=>item.checked).length;
+        total.textContent=String(marcados);
+        todos.checked=marcados===checks.length&&checks.length>0;
+        todos.indeterminate=marcados>0&&marcados<checks.length;
+      };
+      todos.onchange=()=>{checks.forEach(item=>item.checked=todos.checked);atualizarTotal();};
+      checks.forEach(item=>item.onchange=atualizarTotal);
+      m.querySelector("#ct-pdf-busca-cliente").oninput=e=>{
+        const termo=norm(e.target.value);
+        m.querySelectorAll(".ct-pdf-cliente").forEach(linha=>linha.classList.toggle("hidden",termo&&!linha.dataset.busca.includes(termo)));
+      };
+      m.querySelector(".salvar").onclick=()=>{
+        const selecionados=new Set(checks.filter(item=>item.checked).map(item=>item.value));
+        if(!selecionados.size){alert("Selecione pelo menos um cliente.");return;}
+        const itensSelecionados=visiveis.filter(item=>selecionados.has(String(item.clienteAtual||"").trim()||"Sem cliente informado"));
+        const periodo=periodoSelecionado(),local=document.getElementById("ct-localizacao");
+        m.remove();
+        exportarPdfSeparadoPorCliente(itensSelecionados,{
+          localizacao:local.options[local.selectedIndex]?.text||"Todos os locais",
+          inicio:periodo.ativo?periodo.inicio:"",
+          fim:periodo.ativo?periodo.fim:""
+        });
+      };
+    }
+
     document.getElementById("ct-cadastrar").onclick=abrirCadastro;
     document.getElementById("ct-devolver").onclick=abrirDevolucao;
     document.getElementById("ct-busca").oninput=atualizar;
@@ -575,14 +621,7 @@
         fim:periodo.ativo?periodo.fim:""
       });
     };
-    document.getElementById("ct-pdf-clientes").onclick=()=>{
-      const periodo=periodoSelecionado(),local=document.getElementById("ct-localizacao");
-      exportarPdfSeparadoPorCliente(visiveis,{
-        localizacao:local.options[local.selectedIndex]?.text||"Todos os locais",
-        inicio:periodo.ativo?periodo.inicio:"",
-        fim:periodo.ativo?periodo.fim:""
-      });
-    };
+    document.getElementById("ct-pdf-clientes").onclick=abrirSelecaoClientesPdf;
     atualizar();
   }
   window.renderContainers=renderContainers;
