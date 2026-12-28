@@ -590,12 +590,16 @@ async function abrirResumoDoDia(dataSelecionada, opcoesRelatorio = {}) {
   const clientesAtuaisPorDocumento = new Map();
   const clientesAtuaisPorNome = new Map();
   const cidadesPorCep = new Map();
+  const porWhatsApp = new Map();
+  const telefone = v => String(v || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
 
   try {
     const clientesSnap = await db.collection("clientes").get();
     clientesSnap.forEach(doc => {
       const cliente = { id: doc.id, ...(doc.data() || {}) };
       clientesAtuaisPorId.set(doc.id, cliente);
+      const tel = telefone(cliente.whatsapp);
+      if (tel.length >= 10) porWhatsApp.set(tel, porWhatsApp.has(tel) ? null : cliente);
 
       const documento = String(
         cliente.cnpj || cliente.cpf || cliente.documento || cliente.clienteDocumento || ""
@@ -674,6 +678,7 @@ async function abrirResumoDoDia(dataSelecionada, opcoesRelatorio = {}) {
       const clienteAtual =
         clientePorId ||
         (documentoNormalizado ? clientesAtuaisPorDocumento.get(documentoNormalizado) : null) ||
+        porWhatsApp.get(telefone(pedido.clienteWhatsapp || agendamento.clienteWhatsapp)) ||
         clientePorNome ||
         null;
 
