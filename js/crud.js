@@ -487,6 +487,7 @@ function listItem(type, id, data) {
   }
 
   const li = document.createElement("li");
+  if (type === "clientes") li.dataset.documento = normalizarDocumento(data.cnpj);
   li.className = "p-2 bg-white rounded shadow flex justify-between items-center";
   li.innerHTML = `
     <div>${main}</div>
@@ -1174,7 +1175,7 @@ function renderForm(type) {
       ${formHTML(type)}
     </form>
     ${type === "clientes" ? `
-      <input type="text" id="clientes-search" placeholder="Pesquisar cliente..." 
+      <input type="text" id="clientes-search" placeholder="Pesquisar por nome ou CNPJ..." aria-label="Pesquisar por nome ou CNPJ" 
              class="border p-2 rounded w-full mb-4">
     ` : ""}
     <ul id="${type}-list" class="space-y-2"></ul>
@@ -1192,12 +1193,14 @@ function renderForm(type) {
 
     aplicarFiltroClientes = () => {
       const termo = normalizarBuscaCliente(searchInput.value);
+      const documento = /^[0-9./\s-]+$/.test(termo) ? normalizarDocumento(termo) : "";
       const list = document.getElementById(`${type}-list`);
       if (!list) return;
 
       list.querySelectorAll("li").forEach(li => {
         const texto = normalizarBuscaCliente(li.textContent);
-        li.style.display = !termo || texto.includes(termo) ? "" : "none";
+        const documentoConfere = documento && li.dataset.documento?.includes(documento);
+        li.style.display = !termo || texto.includes(termo) || documentoConfere ? "" : "none";
       });
     };
 
