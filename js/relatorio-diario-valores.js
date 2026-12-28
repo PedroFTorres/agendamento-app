@@ -675,10 +675,15 @@ async function abrirResumoDoDia(dataSelecionada, opcoesRelatorio = {}) {
         ) ||
         candidatosPorNome[0] ||
         null;
+      // Vínculo legado conferido no pedido e no cadastro pelo mesmo WhatsApp.
+      const cadastroLegado = [pedidoId, pedido.codigo].includes("PED-20261228-142800855-25")
+        ? clientesAtuaisPorNome.get(normalizarChavePrecoRelatorio("Elenilson Oliveira Castro")) || []
+        : [];
       const clienteAtual =
         clientePorId ||
         (documentoNormalizado ? clientesAtuaisPorDocumento.get(documentoNormalizado) : null) ||
         porWhatsApp.get(telefone(pedido.clienteWhatsapp || agendamento.clienteWhatsapp)) ||
+        (cadastroLegado.length === 1 ? cadastroLegado[0] : null) ||
         clientePorNome ||
         null;
 
