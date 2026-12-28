@@ -351,6 +351,10 @@ function imprimirRelatorioGerencialDiario(dataSelecionada, lista, opcoes = {}) {
         cidade: String(item.clienteCidade || "").trim(),
         uf: String(item.clienteUf || "").trim()
       });
+    } else if (!pedidos.get(pedidoId).cidade && String(item.clienteCidade || "").trim()) {
+      const resumo = pedidos.get(pedidoId);
+      resumo.cidade = String(item.clienteCidade).trim();
+      resumo.uf = String(item.clienteUf || resumo.uf).trim();
     }
 
     const nomeProduto = String(item.produtoNome || "Não informado").trim() || "Não informado";
@@ -651,11 +655,11 @@ async function abrirResumoDoDia(dataSelecionada, opcoesRelatorio = {}) {
         ""
       ).trim();
       const documentoNormalizado = clienteDocumento.replace(/\D/g, "");
-      const clienteId = String(agendamento.clienteId || pedido.clienteId || "").trim();
-      const nomeCliente = normalizarChavePrecoRelatorio(
-        agendamento.clienteNome || pedido.clienteNome || pedido.cliente || ""
-      );
-      const candidatosPorNome = nomeCliente ? (clientesAtuaisPorNome.get(nomeCliente) || []) : [];
+      const clientePorId = [pedido.clienteId, agendamento.clienteId]
+        .map(id => clientesAtuaisPorId.get(String(id || "").trim()))
+        .find(Boolean);
+      const candidatosPorNome = [pedido.clienteNome, pedido.cliente, agendamento.clienteNome]
+        .flatMap(nome => clientesAtuaisPorNome.get(normalizarChavePrecoRelatorio(nome)) || []);
       const clientePorNome =
         candidatosPorNome.find(cliente =>
           agendamento.representanteUserId &&
@@ -668,7 +672,7 @@ async function abrirResumoDoDia(dataSelecionada, opcoesRelatorio = {}) {
         candidatosPorNome[0] ||
         null;
       const clienteAtual =
-        (clienteId ? clientesAtuaisPorId.get(clienteId) : null) ||
+        clientePorId ||
         (documentoNormalizado ? clientesAtuaisPorDocumento.get(documentoNormalizado) : null) ||
         clientePorNome ||
         null;
@@ -705,14 +709,9 @@ async function abrirResumoDoDia(dataSelecionada, opcoesRelatorio = {}) {
           clienteAtual?.documento ||
           clienteDocumento
         ).trim(),
-        clienteCidade: String(
-          clienteAtual?.cidade ||
-          clienteAtual?.localidade ||
-          clienteAtual?.municipio ||
-          pedido.clienteCidade ||
-          pedido.cidade ||
-          ""
-        ).trim(),
+        clienteCidade: [clienteAtual?.cidade, clienteAtual?.localidade, clienteAtual?.municipio,
+          pedido.clienteCidade, pedido.cidade, agendamento.localidade, agendamento.cidade]
+          .map(valor => String(valor || "").trim()).find(Boolean) || "",
         clienteUf: String(
           clienteAtual?.uf ||
           clienteAtual?.estado ||
