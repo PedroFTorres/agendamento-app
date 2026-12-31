@@ -551,3 +551,10 @@ tbody tr:hover{background:#f9fbfe!important}
   padding-top:5px;border-top:1px solid rgba(255,255,255,.09)
 }
 .cf-calendar-tooltip-value{color:#79e0b4!important;font-size:12px!important}
+
+/* Alinha dígitos sem trocar a fonte da interface. */
+#page-content td.text-right,
+#calendar .fc-event-time,
+#calendar .cf-calendar-day-total {
+  font-variant-numeric: tabular-nums;
+}
